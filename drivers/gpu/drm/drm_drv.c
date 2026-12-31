@@ -534,9 +534,16 @@ int drm_dev_init(struct drm_device *dev,
 			goto err_minors;
 	}
 
-	ret = drm_minor_alloc(dev, DRM_MINOR_PRIMARY);
-	if (ret)
-		goto err_minors;
+	/*
+	 * vgem is render-only.  Reserving a primary minor here would consume
+	 * card0 before the real display DRM driver probes and renumber that
+	 * driver to card1, which breaks Android's display stack.
+	 */
+	if (strcmp(driver->name, "vgem") != 0) {
+		ret = drm_minor_alloc(dev, DRM_MINOR_PRIMARY);
+		if (ret)
+			goto err_minors;
+	}
 
 	ret = drm_ht_create(&dev->map_hash, 12);
 	if (ret)
