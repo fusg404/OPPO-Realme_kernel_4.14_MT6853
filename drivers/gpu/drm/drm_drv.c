@@ -164,11 +164,21 @@ static int drm_minor_alloc(struct drm_device *dev, unsigned int type)
 
 	idr_preload(GFP_KERNEL);
 	spin_lock_irqsave(&drm_minor_lock, flags);
-	r = idr_alloc(&drm_minors_idr,
-		      NULL,
-		      64 * type,
-		      64 * (type + 1),
-		      GFP_NOWAIT);
+	/*
+	 * vgem is render-only and must not take card0 from the real display
+	 * driver.  GBM/PRIME still needs a primary minor object, so allocate
+	 * one from the top of the primary range and never register it as a
+	 * card node.
+	 */
+	if (type == DRM_MINOR_PRIMARY && dev->driver &&
+	    !strcmp(dev->driver->name, "vgem"))
+		r = idr_alloc(&drm_minors_idr, NULL, 63, 64, GFP_NOWAIT);
+	else
+		r = idr_alloc(&drm_minors_idr,
+			      NULL,
+			      64 * type,
+			      64 * (type + 1),
+			      GFP_NOWAIT);
 	spin_unlock_irqrestore(&drm_minor_lock, flags);
 	idr_preload_end();
 
@@ -534,16 +544,9 @@ int drm_dev_init(struct drm_device *dev,
 			goto err_minors;
 	}
 
-	/*
-	 * vgem is render-only.  Reserving a primary minor here would consume
-	 * card0 before the real display DRM driver probes and renumber that
-	 * driver to card1, which breaks Android's display stack.
-	 */
-	if (strcmp(driver->name, "vgem") != 0) {
-		ret = drm_minor_alloc(dev, DRM_MINOR_PRIMARY);
-		if (ret)
-			goto err_minors;
-	}
+	ret = drm_minor_alloc(dev, DRM_MINOR_PRIMARY);
+	if (ret)
+		goto err_minors;
 
 	ret = drm_ht_create(&dev->map_hash, 12);
 	if (ret)
