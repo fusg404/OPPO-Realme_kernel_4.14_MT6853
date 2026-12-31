@@ -11,6 +11,7 @@
 
 #include <linux/cdev.h>
 #include <linux/device.h>
+#include <linux/dma-buf.h>
 #include <linux/fcntl.h>
 #include <linux/fs.h>
 #include <linux/init.h>
@@ -36,8 +37,8 @@ static int ion_dma_heap_open(struct inode *inode, struct file *file)
 		return -ENODEV;
 
 	client = ion_client_create(g_ion_device, "dma_heap");
-	if (IS_ERR(client))
-		return PTR_ERR(client);
+	if (IS_ERR_OR_NULL(client))
+		return client ? PTR_ERR(client) : -ENOMEM;
 
 	file->private_data = client;
 	return nonseekable_open(inode, file);
@@ -71,8 +72,8 @@ static long ion_dma_heap_ioctl(struct file *file, unsigned int cmd,
 
 	handle = ion_alloc(client, PAGE_ALIGN(data.len), PAGE_SIZE,
 			   1u << ION_HEAP_TYPE_SYSTEM, ION_FLAG_CACHED);
-	if (IS_ERR(handle))
-		return PTR_ERR(handle);
+	if (IS_ERR_OR_NULL(handle))
+		return handle ? PTR_ERR(handle) : -ENOMEM;
 
 	fd = ion_share_dma_buf_fd(client, handle);
 	ion_free(client, handle);
