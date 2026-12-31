@@ -5,6 +5,12 @@ MTK_TOP = $(srctree)/drivers/misc/mediatek/
 # build support for a ARM Mali Midgard GPU
 CONFIG_MALI_MIDGARD := y
 
+# Export kbase job fences on dma-bufs so container compositors can make use
+# of the vgem render node.  This is the kbase build flag; a defconfig value
+# alone does not reach this vendor Kbuild.
+CONFIG_MALI_DMA_FENCE := y
+ccflags-$(CONFIG_MALI_DMA_FENCE) += -DCONFIG_MALI_DMA_FENCE
+
 # use mtk platform
 CONFIG_MALI_PLATFORM_THIRDPARTY := y
 ifeq ($(CONFIG_MACH_MT6833),y)

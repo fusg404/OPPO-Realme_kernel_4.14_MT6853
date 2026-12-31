@@ -4169,7 +4169,7 @@ CONFIG_DRM_GEM_CMA_HELPER=y
 # ACP (Audio CoProcessor) Configuration
 #
 # CONFIG_DRM_NOUVEAU is not set
-# CONFIG_DRM_VGEM is not set
+CONFIG_DRM_VGEM=y
 # CONFIG_DRM_UDL is not set
 # CONFIG_DRM_AST is not set
 # CONFIG_DRM_MGAG200 is not set
