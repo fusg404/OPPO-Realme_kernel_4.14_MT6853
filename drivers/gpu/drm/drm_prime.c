@@ -625,7 +625,7 @@ int drm_gem_prime_mmap(struct drm_gem_object *obj, struct vm_area_struct *vma)
 {
 	/* Used by drm_gem_mmap() to lookup the GEM object */
 	struct drm_file priv = {
-		.minor = obj->dev->primary,
+		.minor = obj->dev->primary ? obj->dev->primary : obj->dev->render,
 	};
 	struct file fil = {
 		.private_data = &priv,
