@@ -44,6 +44,15 @@ source "drivers/staging/android/ion/hisilicon/Kconfig"
 
 source "drivers/staging/android/ion/mtk/Kconfig"
 
+config ION_DMA_HEAP
+	bool "ION-backed /dev/dma_heap/system compatibility node"
+	depends on ION && MTK_ION
+	help
+	  Adds a dma-heap allocation device for Linux (glibc) containers on
+	  MediaTek 4.14 kernels.  MTK's ION implementation predates the
+	  dma-heap ABI, so PanVK cannot obtain exportable dma-buf BOs without
+	  this shim.  Allocations are backed by the ION system heap.
+
 config ION_OF
 	bool "Devicetree support for Ion"
 	depends on ION && OF_ADDRESS
