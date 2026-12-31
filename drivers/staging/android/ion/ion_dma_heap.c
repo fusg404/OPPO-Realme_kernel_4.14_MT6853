@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * /dev/dma_heap/system compatibility node backed by the MTK ION system heap.
+ * /dev/dma_heap/system compatibility node backed by the MTK ION multimedia heap.
  *
  * MTK's 4.14 ION implementation uses the old allocation ABI and rejects the
  * dma-heap heap-query ioctl.  PanVK normally allocates exportable BOs from a
  * dma-heap; without one, its BOs have no dma-buf fd and compositors cannot
  * import them.  This small shim exposes the new dma-heap allocation ioctl to
  * Linux (glibc) containers and implements it with the kernel ION API.
+ *
+ * The multimedia heap is required: MediaTek's kbase import path configures
+ * the ION handle for the M4U GPU port with ION_MM_CONFIG_BUFFER, and MTK ION
+ * rejects that ioctl for system-heap buffers.  The resulting import failure
+ * surfaces in userspace as KBASE_IOCTL_MEM_IMPORT returning ENOMEM.
  */
 
 #include <linux/cdev.h>
@@ -24,6 +29,7 @@
 
 #include "ion.h"
 #include "ion_priv.h"
+#include "mtk/mtk_ion.h"
 
 static dev_t ion_dma_heap_devt;
 static struct cdev ion_dma_heap_cdev;
@@ -71,7 +77,7 @@ static long ion_dma_heap_ioctl(struct file *file, unsigned int cmd,
 		return -EINVAL;
 
 	handle = ion_alloc(client, PAGE_ALIGN(data.len), PAGE_SIZE,
-			   1u << ION_HEAP_TYPE_SYSTEM, ION_FLAG_CACHED);
+			   ION_HEAP_MULTIMEDIA_MASK, ION_FLAG_CACHED);
 	if (IS_ERR_OR_NULL(handle))
 		return handle ? PTR_ERR(handle) : -ENOMEM;
 
